@@ -30,12 +30,20 @@ async function checkStake(voteAddress) {
             exec(command, (error, stdout, stderr) => {
                 if (error) {
                     console.error('Error executing command:', stderr);
-                    resolve(''); // Resolve to an empty string
+                    resolve(null); // null = stake could not be checked
                     return;
                 }
                 resolve(stdout); // Resolve with standard output
             });
         });
+
+        // An RPC error (for example, the CLI points at this validator's own RPC and the
+        // validator was just stopped) says nothing about stake. Don't report it as
+        // "0 active stake": autopilot would then run activatestake.js instead of restart.js.
+        if (stakeInfo === null) {
+            console.log(`Could not check stake for Vote Address: ${voteAddress} (RPC error). Stake status unknown.`);
+            return;
+        }
 
         // Output the specific Active Stake information
         if (stakeInfo) {
