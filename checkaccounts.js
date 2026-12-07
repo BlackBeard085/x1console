@@ -220,7 +220,13 @@ async function checkStakeAccount() {
         }
 
         exec(`solana stake-account ${publicKey}`, (error, stdout, stderr) => {
-            if (stderr.includes("AccountNotFound")) {
+            // "AccountNotFound" also appears when the RPC call itself failed (e.g. the
+            // RPC is unreachable right after the validator was just killed), with extra
+            // text like "error sending request for url (...)". Only a bare
+            // "AccountNotFound: pubkey=..." with no such detail means the account
+            // genuinely doesn't exist yet. Treating an RPC failure as "missing" would
+            // fire create-stake-account against what may be a real, active account.
+            if (stderr.includes("AccountNotFound") && !stderr.includes("error sending request")) {
                 exec(`solana create-stake-account ${stakePath} 1`, (createErr) => {
                     if (createErr) {
                         reject(`Error creating stake account: ${stderr}`);
