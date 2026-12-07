@@ -86,6 +86,19 @@ if echo "$HEALTH_OUTPUT" | grep -q "WARNING"; then
     echo -e "\nForce stopping validator..."
     pkill -f tachyon-validator
 
+    # Wait for the old process to exit. It can hold port 8899, the gossip ports and
+    # the ledger for a while after SIGTERM; restart.js/activatestake.js would otherwise
+    # see port 8899 in use and treat the stopping validator as running.
+    echo -e "\nWaiting for validator to exit..."
+    for i in $(seq 1 60); do
+        if ! pgrep -f 'bin/tachyon-validator' > /dev/null 2>&1; then
+            break
+        fi
+        sleep 2
+    done
+    pkill -9 -f 'bin/tachyon-validator' 2>/dev/null || true
+    sleep 5
+
     echo -e "\nRemoving ledger..."
     rm -rf ~/x1/ledger
 
