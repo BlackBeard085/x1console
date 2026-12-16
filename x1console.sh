@@ -671,7 +671,7 @@ other_options() {
                          echo -e "\n=== X1/Tachyon directory not found ==="
                      fi
 
-                    DELINQUENT_STAKE=$(solana validators 2>/dev/null | grep "Delinquent Stake:")
+                    DELINQUENT_STAKE=$(solana validators 2>/dev/null | grep "Delinquent Stake:" | sed 's/SOL/XNT/')
                     if [ -n "$DELINQUENT_STAKE" ]; then
                         echo -e "=== $DELINQUENT_STAKE ==="
                     else
