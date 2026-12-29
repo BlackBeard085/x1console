@@ -133,4 +133,10 @@ else
     #send_telegram_message "✅ Validator Active - No action required \n $BALANCE_OUTPUT"
     
     echo "$(date '+%Y-%m-%d %H:%M:%S') - Validator status Active - No Action taken" >> "$RESTART_TIMES_LOG"
+
+    # Register a BLS key when the network supports it. This does nothing if the
+    # vote account already has one. Failures go to bls_registration.log.
+    if BLS_OUTPUT=$(timeout 120 "$HOME/x1console/register_bls.sh" --auto) && [ -n "$BLS_OUTPUT" ]; then
+        send_telegram_message "$BLS_OUTPUT"
+    fi
 fi

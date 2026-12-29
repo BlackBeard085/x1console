@@ -630,8 +630,9 @@ other_options() {
         echo -e "7. Server"
         echo -e "8. Network"
         echo -e "9. Set up Telegram Bot"
+        echo -e "10. Register BLS Key"
         echo -e "0. Return to Main Menu"
-        read -p "Enter your choice [0-9]: " other_choice
+        read -p "Enter your choice [0-10]: " other_choice
 
         case $other_choice in
             1)
@@ -823,6 +824,11 @@ done
                 else
                     echo -e "\nauthoritymanager.sh does not exist. Please create it in the x1console directory.\n"
                 fi
+                ;;
+            10)
+                # Execute register_bls.sh when chosen
+                bash "$HOME/x1console/register_bls.sh"
+                pause
                 ;;
              0)
                 break

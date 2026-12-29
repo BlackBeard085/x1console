@@ -240,7 +240,7 @@ Turning ON Autopilot turns on a number of automated features and adds some infor
 
 ![Alt text](https://raw.githubusercontent.com/BlackBeard085/Images/refs/heads/main/Image10.png)
 
-1. **Autopilot**: Checks validator status every 30 minutes and attempts to restore active status to delinquemt validators. Also displays a 48hr restart counter showing the number of times the autopilot restarted the validator.
+1. **Autopilot**: Checks validator status every 30 minutes and attempts to restore active status to delinquemt validators. When the validator is healthy, it also registers a BLS key once (see [BLS Key](#bls-key)). Also displays a 48hr restart counter showing the number of times the autopilot restarted the validator.
 2. **Auto-Pinger**: maintains pinger functions to contribute to X1 network health
 3. **Auto-Staker**: Automates the staking of excess funds in the vote account as wel as merging active stakes and activating inactive stakes.
 4. **Auto-Updater**: Updates the Tachyon Validator within 48hrs of X1-labs bootstrap node (X1 Labs Node 3) updating to the latest version. A random time is scheduled and shown on main dashboard. This can be removed using the **Remove Scheduled Update** through Autopilot menu if you choose to manually update or want to generate a new schedule on the next check.
@@ -286,6 +286,15 @@ Note: when you transfer the withdraw authority to a ledger or local.json locally
 
 ### -Authority Manager Video Tutorial/Demo
 [![Watch the video](https://img.youtube.com/vi/MvkVH7gAd0s/0.jpg)](https://www.youtube.com/watch?v=MvkVH7gAd0s)
+
+
+## BLS Key
+X1 Console can register a BLS public key in your vote account when the network supports it. A later network upgrade will require this key to stay in the leader schedule and earn rewards.
+
+- **With Autopilot ON** there is nothing to do. Autopilot registers the key once and sends a Telegram message. Failures are written to `~/x1console/bls_registration.log`.
+- **By hand**: choose **Register BLS Key** in the Other menu (option 10). It also tells you if you already have a key, or if the network does not support BLS keys yet.
+
+The key is derived from your `identity.json`, so there is no new file to back up. The withdrawer wallet is not needed. The identity wallet pays the transaction fee. If your validator votes with another keypair than `identity.json`, X1 Console changes nothing and you must register the key yourself.
 
 
 ## Wallets Manager
