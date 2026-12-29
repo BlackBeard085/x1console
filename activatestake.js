@@ -15,7 +15,7 @@ const startCommand = `./start_validator.sh`;
 // Check if the validator is running by checking port 8899
 function isValidatorRunning() {
     return new Promise((resolve) => {
-        exec("lsof -i :8899", (error, stdout) => {
+        exec("ss -Hltn 'sport = :8899'", (error, stdout) => {
             resolve(stdout.trim() !== ''); // Resolve true if output is not empty
         });
     });

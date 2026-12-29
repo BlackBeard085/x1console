@@ -29,8 +29,22 @@ case "$(stat -f -c %T "$ACCOUNTS_DIR" 2>/dev/null)" in
         ;;
 esac
 
+VALIDATOR_BIN="$HOME/.local/share/solana/install/active_release/bin/tachyon-validator"
+
+# Tachyon v4.2 and later send shreds with XDP by default, and exit at startup if they
+# can't set it up. If this host isn't ready for XDP, keep UDP sockets as in v4.1.
+# v4.1 doesn't know --no-xdp, so only pass it to a binary that lists it.
+XDP_FLAG=""
+if "$VALIDATOR_BIN" --help 2>/dev/null | grep -q -- "--no-xdp"; then
+    ulimit -S -l "$(ulimit -H -l)"
+    if ! "$HOME/x1console/xdp_setup.sh" --check; then
+        echo "Starting the validator with --no-xdp."
+        XDP_FLAG="--no-xdp"
+    fi
+fi
+
 # Start the validator
-nohup $HOME/.local/share/solana/install/active_release/bin/tachyon-validator \
+nohup "$VALIDATOR_BIN" \
     --identity ~/.config/solana/identity.json \
     --vote-account "$VOTE_ACCOUNT" \
     --known-validator 2skZy1HiefFby6a8raendfWGKGRmpcDiwvuPj1v7atch \
@@ -42,6 +56,7 @@ nohup $HOME/.local/share/solana/install/active_release/bin/tachyon-validator \
     --accounts "$ACCOUNTS_DIR" \
     --accounts-db-cache-limit-mb 10000 \
     $DIRECT_IO_FLAG \
+    $XDP_FLAG \
     --only-known-rpc \
     --log ~/x1/log.txt \
     --ledger ~/x1/ledger \

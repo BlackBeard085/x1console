@@ -15,7 +15,7 @@ function pause_and_return {
 function stop_validator {
     echo 
 
-    if lsof -i:8899 &>/dev/null; then
+    if ss -Hltn 'sport = :8899' | grep -q .; then
         echo "Stopping validator..."
         (cd "$VALIDATOR_DIR" && tachyon-validator exit -f)
         
@@ -70,7 +70,7 @@ function show_logs {
 function delete_logs {
     echo 
 
-    if lsof -i:8899 &>/dev/null; then
+    if ss -Hltn 'sport = :8899' | grep -q .; then
         read -p "The validator is currently running and must be turned off to delete validator logs. Do you wish to continue? (yes/no) " user_choice
         
         if [[ "$user_choice" == "yes" ]]; then

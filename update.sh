@@ -41,7 +41,7 @@ if [ -d "$TACHYON_DIR" ]; then
     cargo build --release
 
     # Check if the validator is running on port 8899
-    if lsof -i :8899; then
+    if ss -Hltn 'sport = :8899' | grep -q .; then
         echo -e "\nValidator is currently running. Stopping the validator..."
         # Change to the base directory to stop the validator
         cd "$BASE_DIR" || exit
@@ -61,6 +61,7 @@ if [ -d "$TACHYON_DIR" ]; then
 
     echo -e "\nCopying tachyon-validator to /usr/local/bin..."
     sudo cp "$HOME/x1/tachyon/target/release/tachyon-validator" /usr/local/bin
+    "$HOME/x1console/xdp_setup.sh" --caps
 else
     echo -e "\nDirectory $TACHYON_DIR does not exist. Skipping Cargo commands.\n"
 fi
