@@ -289,7 +289,7 @@ Note: when you transfer the withdraw authority to a ledger or local.json locally
 
 
 ## BLS Key
-Alpenglow is the upcoming consensus upgrade of the network. With Alpenglow, validators sign their votes with a BLS key. After the upgrade, a validator with no BLS key in its vote account gets no leader slots and no rewards. X1 Console can register the key before the upgrade, as soon as the network supports it.
+Alpenglow is the upcoming consensus upgrade of the network. With Alpenglow, validators sign their votes with a BLS key. After the upgrade, a validator with no BLS key in its vote account gets no leader slots and no rewards. X1 Console can register the key before the upgrade, as soon as the network supports it. For background, see [BLS Pubkey and the Validator Admission Ticket](https://solana.com/upgrades/bls-pubkey-vat) on solana.com. The dates and the `solana` commands on that page are for Solana, not for X1.
 
 - **With Autopilot ON** there is nothing to do. Autopilot registers the key once and sends a Telegram message. Failures are written to `~/x1console/bls_registration.log`.
 - **By hand**: choose **Register BLS Key** in the Other menu (option 10). It also tells you if you already have a key, or if the network does not support BLS keys yet.
