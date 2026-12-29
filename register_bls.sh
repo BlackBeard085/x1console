@@ -1,5 +1,6 @@
 #!/bin/bash
 # Registers a BLS public key in the vote account of this validator (SIMD-0387).
+# Validators need it for Alpenglow, the upcoming consensus upgrade.
 # The key is derived from identity.json, so there is no new file to back up.
 # It does nothing when the network does not support BLS keys yet, or when the
 # account already has a key.

@@ -289,7 +289,7 @@ Note: when you transfer the withdraw authority to a ledger or local.json locally
 
 
 ## BLS Key
-X1 Console can register a BLS public key in your vote account when the network supports it. A later network upgrade will require this key to stay in the leader schedule and earn rewards.
+Alpenglow is the upcoming consensus upgrade of the network. With Alpenglow, validators sign their votes with a BLS key. After the upgrade, a validator with no BLS key in its vote account gets no leader slots and no rewards. X1 Console can register the key before the upgrade, as soon as the network supports it.
 
 - **With Autopilot ON** there is nothing to do. Autopilot registers the key once and sends a Telegram message. Failures are written to `~/x1console/bls_registration.log`.
 - **By hand**: choose **Register BLS Key** in the Other menu (option 10). It also tells you if you already have a key, or if the network does not support BLS keys yet.
