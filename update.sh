@@ -40,8 +40,8 @@ if [ -d "$TACHYON_DIR" ]; then
     echo -e "\nBuilding project in release mode..."
     cargo build --release
 
-    # Check if the validator is running on port 8899
-    if ss -Hltn 'sport = :8899' | grep -q .; then
+    # Check if the validator is running
+    if pgrep -f 'bin/tachyon-validator' > /dev/null; then
         echo -e "\nValidator is currently running. Stopping the validator..."
         # Change to the base directory to stop the validator
         cd "$BASE_DIR" || exit

@@ -13,10 +13,11 @@ const stopCommand = 'tachyon-validator exit -f';
 // New command to start the validator via an external script
 const startCommand = `./start_validator.sh`;
 
-// Check if the validator is running by checking port 8899
+// Check if the validator process is running. Port 8899 opens only after the snapshot
+// download, so it can't tell. [b] keeps pgrep from finding the shell that runs it.
 function isValidatorRunning() {
     return new Promise((resolve) => {
-        exec("ss -Hltn 'sport = :8899'", (error, stdout) => {
+        exec("pgrep -f '[b]in/tachyon-validator'", (error, stdout) => {
             resolve(stdout.trim() !== ''); // Resolve true if output is not empty
         });
     });
@@ -60,20 +61,22 @@ function isValidatorRunning() {
 
         while (attempts < maxAttempts) {
             await new Promise(res => setTimeout(res, delayBetweenAttempts * 1000));
+            attempts++;
             const isRunning = await isValidatorRunning();
 
             if (isRunning) {
                 console.log('Please wait 1-2 minutes approximately. Allowing time for console to sync with blockchain...');
             await new Promise(res => setTimeout(res, 99000));
+                // It can exit soon after the start. Then report that it doesn't run
+                if (!(await isValidatorRunning())) continue;
                 console.log('Validator started successfully and is running on port 8899. If your validator status is still showing delinquent, please check logs for a slow snapshot download. Please wait for download to complete and confirming validator status before taking further action.');
                 return; // Exit the script as the validator is now running
             }
 
-            attempts++;
             console.log(`Check ${attempts}: Validator not yet running...`);
         }
 
-        console.log('Failed to start the validator. Port 8899 is still not in use. Please check logs for errors, remove ledger and try again.');
+        console.log('Failed to start the validator. The validator process is not running. Please check logs for errors, remove ledger and try again.');
 
     } catch (error) {
         console.error('Failed to manage validator:', error);

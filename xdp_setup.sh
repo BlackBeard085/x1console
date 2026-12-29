@@ -31,8 +31,17 @@ needs_xdp() {
     "$VALIDATOR_BIN" --help 2>/dev/null | grep -q -- "--no-xdp"
 }
 
+# Raises the locked memory limit of a running process, if it is too low
+raise_memlock() {
+    local limit
+    limit=$(prlimit --pid "$1" --memlock --noheadings --raw --output HARD 2>/dev/null)
+    if [ -n "$limit" ] && [ "$limit" != "unlimited" ] && [ "$limit" -lt $((MEMLOCK_KB * 1024)) ]; then
+        sudo prlimit --pid "$1" --memlock=$((MEMLOCK_KB * 1024))
+    fi
+}
+
 prepare_host() {
-    local rule memlock_line=""
+    local rule pid memlock_line=""
 
     echo -e "\nPreparing this host for XDP (Tachyon v4.2 and later)..."
     # Ask for the password once, instead of once for each command below
@@ -40,25 +49,31 @@ prepare_host() {
         echo "XDP: skipped, because the setup needs sudo."
         return
     fi
-    if ! command -v setcap > /dev/null; then
-        sudo apt-get install -y libcap2-bin
+    # Write the limits file last: --host uses it to see that the setup is complete
+    if ! command -v setcap > /dev/null && ! sudo apt-get install -y libcap2-bin; then
+        echo "XDP: setup failed, because libcap2-bin could not be installed. Run it again later."
+        return
     fi
 
     # Let the Auto-Updater set the capabilities. Allow only this exact command.
     rule=$(mktemp)
     echo "$(whoami) ALL=(root) NOPASSWD: /usr/sbin/setcap cap_net_admin\\,cap_net_raw+ep $VALIDATOR_BIN" > "$rule"
-    if sudo visudo -cf "$rule" > /dev/null; then
-        sudo install -o root -g root -m 440 "$rule" "$SUDOERS_FILE"
+    if ! sudo visudo -cf "$rule" > /dev/null || ! sudo install -o root -g root -m 440 "$rule" "$SUDOERS_FILE"; then
+        rm -f "$rule"
+        echo "XDP: setup failed, because $SUDOERS_FILE could not be written."
+        return
     fi
     rm -f "$rule"
 
-    if ! memlock_ok; then
+    # New logins and cron jobs get their limit from these files, not from this shell
+    if ! memlock_ok || ! grep -qsE '^[^#]*[[:space:]]memlock[[:space:]]' /etc/security/limits.conf /etc/security/limits.d/*.conf; then
         memlock_line="* - memlock $MEMLOCK_KB"
-        # The script or shell that called this one can start the validator, so raise its limit too
-        sudo prlimit --pid "$PPID" --memlock=$((MEMLOCK_KB * 1024))
-        sudo prlimit --pid "$$" --memlock=$((MEMLOCK_KB * 1024))
     fi
-    # New logins and cron jobs get their limit from this file
+    # These processes can start the validator: this script, its caller, and an update that
+    # the Auto-Updater scheduled earlier
+    for pid in "$$" "$PPID" $(pgrep -u "$(id -u)" -f 'autoupdater\.sh'); do
+        raise_memlock "$pid"
+    done
     if [ -n "$memlock_line" ] || [ ! -f "$LIMITS_FILE" ]; then
         printf '# Written by x1console xdp_setup.sh\n%s\n' "$memlock_line" | sudo tee "$LIMITS_FILE" > /dev/null
     fi

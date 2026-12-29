@@ -203,8 +203,8 @@ update_x1() {
         echo -e "\nBuilding project in release mode..."
         cargo build --release
 
-        # Check if the validator is running on port 8899
-        if ss -Hltn 'sport = :8899' | grep -q .; then
+        # Check if the validator is running
+        if pgrep -f 'bin/tachyon-validator' > /dev/null; then
             echo -e "\nValidator is currently running. Stopping the validator..."
             # Change to the base directory to stop the validator
             cd "$BASE_DIR" || exit
@@ -541,8 +541,8 @@ ledger_monitor() {
 
 # New function to remove the ledger
 remove_ledger() {
-    # Check if the validator is running using port 8899
-    if ss -Hltn 'sport = :8899' | grep -q .; then
+    # Check if the validator is running
+    if pgrep -f 'bin/tachyon-validator' > /dev/null; then
         echo -e "\nValidator is running. Ledger can only be removed when the validator has stopped."
         pause
         return
@@ -568,8 +568,8 @@ remove_ledger() {
 
 # New function to backup the ledger
 backup_ledger() {
-    # Check if the validator is running using port 8899
-    if ss -Hltn 'sport = :8899' | grep -q .; then
+    # Check if the validator is running
+    if pgrep -f 'bin/tachyon-validator' > /dev/null; then
         echo -e "\nValidator is running. Ledger backup can only be performed when the validator has stopped."
         pause
         return

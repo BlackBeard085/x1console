@@ -12,10 +12,11 @@ const walletsDirectory = `~/x1console/wallets.json`;
 // Command to start the validator
 const startCommand = `./start_validator.sh`;
 
-// Check if the validator is running by checking port 8899
+// Check if the validator process is running. Port 8899 opens only after the snapshot
+// download, so it can't tell. [b] keeps pgrep from finding the shell that runs it.
 function isValidatorRunning() {
     return new Promise((resolve) => {
-        exec("ss -Hltn 'sport = :8899'", (error, stdout) => {
+        exec("pgrep -f '[b]in/tachyon-validator'", (error, stdout) => {
             resolve(stdout.trim() !== ''); // Resolve true if output is not empty
         });
     });
@@ -67,6 +68,8 @@ async function runCatchup() {
             }
         } catch (error) {
             console.error('Error during catchup:', error);
+            // Without this check, the loop never ends when the validator has stopped
+            if (!(await isValidatorRunning())) throw error;
             await new Promise(res => setTimeout(res, 10000)); // Wait for 10 seconds before retrying
         }
     }
@@ -155,6 +158,8 @@ async function delegateStake() {
                         console.log(`Waiting for ${i} seconds for the validator to stabilize...`);
                         await new Promise(res => setTimeout(res, 1000));
                     }
+                    // It can exit soon after the start
+                    if (!(await isValidatorRunning())) continue;
                     // Run catchup command
                     console.log('Running catchup command...');
                     const catchupOutput = await runCatchup();
@@ -165,7 +170,7 @@ async function delegateStake() {
                     return; // Exit the script after handling catchup and delegation
                 }
             }
-            console.log('Failed to start the validator. Port 8899 is still not in use. Check logs for fatal error');
+            console.log('Failed to start the validator. The validator process is not running. Check logs for fatal error');
         }
     } catch (error) {
         console.error('Failed to manage validator:', error);

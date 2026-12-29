@@ -238,7 +238,7 @@ Do this before you update to v4.2. If you use the Auto-Updater, do it before the
    1. Run **Update X1 Console**, then exit and open the console again.
    2. Run `./xdp_setup.sh` once in the x1console directory. It asks for your sudo password.
 
-After that, **Update X1 Validator** and the Auto-Updater keep XDP working. To check a host, run `./xdp_setup.sh --check`. To turn XDP off, run `touch ~/x1console/no_xdp` and restart the validator.
+After that, **Update X1 Validator** and the Auto-Updater keep XDP working. To check a host, run `./xdp_setup.sh --check`. If XDP fails on a host that passes this check, the console starts the validator again with `--no-xdp` and saves the log in `~/x1/xdp_error.txt`. To turn XDP off, run `touch ~/x1console/no_xdp` and restart the validator.
 
 ### -Update Console and Validator Video Tutorial/Demo
 [![Watch the video](https://img.youtube.com/vi/tBlSDqFAGDE/0.jpg)](https://www.youtube.com/watch?v=tBlSDqFAGDE)
