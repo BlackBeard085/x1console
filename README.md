@@ -231,6 +231,15 @@ Divided into two sub options:
    1. **Update X1 Validator** - Updates the Tachyon Validator
    2. **Update X1 Console** - Updates the X1 Console
 
+### -XDP (Tachyon v4.2 and later)
+Tachyon v4.2 sends shreds with XDP by default. It needs two Linux capabilities on the validator binary and a higher locked memory limit. If a host doesn't have them, the console starts the validator with `--no-xdp`, and it sends shreds the same way as v4.1.
+
+Do this before you update to v4.2. If you use the Auto-Updater, do it before the scheduled update:
+   1. Run **Update X1 Console**, then exit and open the console again.
+   2. Run `./xdp_setup.sh` once in the x1console directory. It asks for your sudo password.
+
+After that, **Update X1 Validator** and the Auto-Updater keep XDP working. To check a host, run `./xdp_setup.sh --check`. If XDP fails on a host that passes this check, the console starts the validator again with `--no-xdp` and saves the log in `~/x1/xdp_error.txt`. To turn XDP off, run `touch ~/x1console/no_xdp` and restart the validator.
+
 ### -Update Console and Validator Video Tutorial/Demo
 [![Watch the video](https://img.youtube.com/vi/tBlSDqFAGDE/0.jpg)](https://www.youtube.com/watch?v=tBlSDqFAGDE)
 

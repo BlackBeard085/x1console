@@ -13,10 +13,11 @@ const stopCommand = 'tachyon-validator exit -f';
 // New command to start the validator
 const startCommand = `~/x1console/./start_validator.sh`;
 
-// Check if the validator is running by checking port 8899
+// Check if the validator process is running. Port 8899 opens only after the snapshot
+// download, so it can't tell. [b] keeps pgrep from finding the shell that runs it.
 function isValidatorRunning() {
     return new Promise((resolve) => {
-        exec("lsof -i :8899", (error, stdout) => {
+        exec("pgrep -f '[b]in/tachyon-validator'", (error, stdout) => {
             resolve(stdout.trim() !== ''); // Resolve true if output is not empty
         });
     });
@@ -185,7 +186,7 @@ function runCatchup(callback, timeoutDuration = 20000) {
             console.log(`Check ${attempts}: Validator not yet running...`);
         }
 
-        console.log('Failed to start the validator. Port 8899 is still not in use. Please check logs for errors. Remove ledger and start again.');
+        console.log('Failed to start the validator. The validator process is not running. Please check logs for errors. Remove ledger and start again.');
 
     } catch (error) {
         console.error('Failed to manage validator:', error);

@@ -79,6 +79,7 @@ install() {
         #cp -r ~/x1/tachyon/target/release/* ~/.local/share/solana/install/active_release/bin/
         cp "$HOME/x1/tachyon/target/release/tachyon-validator" "$HOME/.local/share/solana/install/active_release/bin/tachyon-validator"
         sudo cp "$HOME/x1/tachyon/target/release/tachyon-validator" /usr/local/bin
+        "$HOME/x1console/xdp_setup.sh"
        export PATH=$PATH:~/x1/tachyon/target/release
        echo 'export PATH=$PATH:~/x1/tachyon/target/release' >> ~/.bashrc && source ~/.bashrc 
        echo -e "\nCopying wallets.json to tachyon directory..."
@@ -178,6 +179,9 @@ update_x1() {
           echo "Process(es) terminated."
       fi
 
+        # Do this first. It can ask for the sudo password, and the validator still runs.
+        "$HOME/x1console/xdp_setup.sh" --host
+
         echo -e "\nUpdating Server"
         sudo apt update && sudo apt upgrade
         sudo apt-get update
@@ -199,8 +203,8 @@ update_x1() {
         echo -e "\nBuilding project in release mode..."
         cargo build --release
 
-        # Check if the validator is running on port 8899
-        if lsof -i :8899; then
+        # Check if the validator is running
+        if pgrep -f 'bin/tachyon-validator' > /dev/null; then
             echo -e "\nValidator is currently running. Stopping the validator..."
             # Change to the base directory to stop the validator
             cd "$BASE_DIR" || exit
@@ -220,6 +224,7 @@ update_x1() {
 
         echo -e "\nCopying tachyon-validator to /usr/local/bin..."
         sudo cp "$HOME/x1/tachyon/target/release/tachyon-validator" /usr/local/bin
+        "$HOME/x1console/xdp_setup.sh" --caps
     else
         echo -e "\nDirectory $TACHYON_DIR does not exist. Skipping Cargo commands.\n"
     fi
@@ -536,8 +541,8 @@ ledger_monitor() {
 
 # New function to remove the ledger
 remove_ledger() {
-    # Check if the validator is running using port 8899
-    if lsof -i :8899; then
+    # Check if the validator is running
+    if pgrep -f 'bin/tachyon-validator' > /dev/null; then
         echo -e "\nValidator is running. Ledger can only be removed when the validator has stopped."
         pause
         return
@@ -563,8 +568,8 @@ remove_ledger() {
 
 # New function to backup the ledger
 backup_ledger() {
-    # Check if the validator is running using port 8899
-    if lsof -i :8899; then
+    # Check if the validator is running
+    if pgrep -f 'bin/tachyon-validator' > /dev/null; then
         echo -e "\nValidator is running. Ledger backup can only be performed when the validator has stopped."
         pause
         return

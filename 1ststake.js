@@ -9,10 +9,11 @@ const validatorDirectory = `~/.config/solana`;
 // Command to start the validator
 const startCommand = `./start_validator.sh`;
 
-// Check if the validator is running by checking port 8899
+// Check if the validator process is running. Port 8899 opens only after the snapshot
+// download, so it can't tell. [b] keeps pgrep from finding the shell that runs it.
 function isValidatorRunning() {
     return new Promise((resolve) => {
-        exec("lsof -i :8899", (error, stdout) => {
+        exec("pgrep -f '[b]in/tachyon-validator'", (error, stdout) => {
             resolve(stdout.trim() !== ''); // Resolve true if output is not empty
         });
     });
@@ -72,6 +73,8 @@ function delegateStake() {
                         console.log(`Waiting for ${i} seconds for the validator to stabilize...`);
                         await new Promise(res => setTimeout(res, 1000));
                     }
+                    // It can exit soon after the start. Don't delegate to a validator that doesn't run
+                    if (!(await isValidatorRunning())) continue;
                     // Proceed to delegate stake
                     const delegateOutput = await delegateStake();
                     console.log('Delegate stake command output:\n', delegateOutput);
@@ -79,7 +82,7 @@ function delegateStake() {
                     return; // Exit the script after handling delegation
                 }
             }
-            console.log('Failed to start the validator. Port 8899 is still not in use. Check logs for fatal error');
+            console.log('Failed to start the validator. The validator process is not running. Check logs for fatal error');
         }
     } catch (error) {
         console.error('Failed to manage validator:', error);

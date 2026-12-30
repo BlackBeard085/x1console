@@ -29,8 +29,25 @@ case "$(stat -f -c %T "$ACCOUNTS_DIR" 2>/dev/null)" in
         ;;
 esac
 
+VALIDATOR_BIN="$HOME/.local/share/solana/install/active_release/bin/tachyon-validator"
+
+# Tachyon v4.2 and later send shreds with XDP by default, and exit at startup if they
+# can't set it up. If this host isn't ready for XDP, keep UDP sockets as in v4.1.
+# v4.1 doesn't know --no-xdp, so only pass it to a binary that lists it.
+XDP_FLAG=""
+USES_XDP=false
+if "$VALIDATOR_BIN" --help 2>/dev/null | grep -q -- "--no-xdp"; then
+    ulimit -S -l "$(ulimit -H -l)"
+    if [ -z "$XDP_FAILED" ] && "$HOME/x1console/xdp_setup.sh" --check; then
+        USES_XDP=true
+    else
+        echo "Starting the validator with --no-xdp."
+        XDP_FLAG="--no-xdp"
+    fi
+fi
+
 # Start the validator
-nohup $HOME/.local/share/solana/install/active_release/bin/tachyon-validator \
+nohup "$VALIDATOR_BIN" \
     --identity ~/.config/solana/identity.json \
     --vote-account "$VOTE_ACCOUNT" \
     --known-validator 2skZy1HiefFby6a8raendfWGKGRmpcDiwvuPj1v7atch \
@@ -42,6 +59,7 @@ nohup $HOME/.local/share/solana/install/active_release/bin/tachyon-validator \
     --accounts "$ACCOUNTS_DIR" \
     --accounts-db-cache-limit-mb 10000 \
     $DIRECT_IO_FLAG \
+    $XDP_FLAG \
     --only-known-rpc \
     --log ~/x1/log.txt \
     --ledger ~/x1/ledger \
@@ -61,4 +79,26 @@ nohup $HOME/.local/share/solana/install/active_release/bin/tachyon-validator \
     --full-snapshot-interval-slots 5000 \
     --maximum-incremental-snapshots-to-retain 10 \
     --maximum-full-snapshots-to-retain 50 > ~/x1/log.txt 2>&1 &
+VALIDATOR_PID=$!
 
+# XDP can fail on a host that passes the check, for example if the network interface doesn't
+# support it. The validator then exits soon after the start. Start it once more without XDP.
+# Before XDP, it asks up to 4 entrypoints for its IP address, with a timeout of 5 seconds each.
+if $USES_XDP; then
+    for _ in {1..30}; do
+        sleep 1
+        kill -0 "$VALIDATOR_PID" 2>/dev/null || break
+    done
+    if ! kill -0 "$VALIDATOR_PID" 2>/dev/null; then
+        wait "$VALIDATOR_PID"
+        code=$?
+        # 0 or a signal (128 and higher): it didn't fail by itself
+        if [ "$code" -ne 0 ] && [ "$code" -lt 128 ]; then
+            # The script that called this one can be gone, so don't stop on a closed pipe
+            trap '' PIPE
+            cp ~/x1/log.txt ~/x1/xdp_error.txt
+            echo "The validator exited after a start with XDP. The log is in ~/x1/xdp_error.txt."
+            XDP_FAILED=1 exec "$HOME/x1console/start_validator.sh"
+        fi
+    fi
+fi
